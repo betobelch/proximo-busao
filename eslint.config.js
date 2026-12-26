@@ -18,6 +18,20 @@ export default tseslint.config(
       '@typescript-eslint/require-await': 'off',
     },
   },
+  {
+    // Os testes leem JSON de respostas HTTP; os tipos deles não agregam.
+    files: ['tests/**/*.ts'],
+    rules: Object.fromEntries(
+      [
+        'no-explicit-any',
+        'no-unsafe-assignment',
+        'no-unsafe-call',
+        'no-unsafe-member-access',
+        'no-unsafe-argument',
+        'no-unsafe-return',
+      ].map((r) => [`@typescript-eslint/${r}`, 'off']),
+    ),
+  },
   { files: ['scripts/**/*.mjs', '*.config.js'], languageOptions: { globals: globals.node } },
   { files: ['web/**/*.js'], languageOptions: { globals: { ...globals.browser, L: 'readonly' } } },
   prettier,
