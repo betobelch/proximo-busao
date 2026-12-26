@@ -15,9 +15,12 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type { Contexto } from '../contexto.js';
+import { rotasHistorico } from '../modules/historico/rotas.js';
 import { rotasLinhas } from '../modules/linhas/rotas.js';
 import { rotasParadas } from '../modules/paradas/rotas.js';
 import { rotasSaude } from '../modules/saude/rotas.js';
+import { rotasAoVivo } from '../realtime/rotas.js';
+import { encerrarConexoesSemUso } from './conexoes.js';
 import { registrarProblemas } from './problemas.js';
 
 const RAIZ = path.resolve(import.meta.dirname, '../..');
@@ -40,6 +43,7 @@ export async function criarApp(ctx: Contexto) {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   registrarProblemas(app);
+  encerrarConexoesSemUso(app);
   app.addHook('onRequest', async (req, res) => void res.header('x-request-id', req.id));
 
   await app.register(helmet, {
@@ -104,6 +108,8 @@ export async function criarApp(ctx: Contexto) {
   await app.register(rotasSaude, { ctx });
   await app.register(rotasLinhas, { ctx });
   await app.register(rotasParadas, { ctx });
+  await app.register(rotasAoVivo, { ctx });
+  await app.register(rotasHistorico, { ctx });
 
   await app.register(estaticos, {
     root: path.join(RAIZ, 'web'),
