@@ -1,0 +1,8 @@
+dist
+coverage
+node_modules
+.data
+fixtures
+src/db/migracoes
+docs
+package-lock.json
