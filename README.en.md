@@ -9,6 +9,7 @@
 ![Fastify](https://img.shields.io/badge/Fastify-000000?style=flat-square&logo=fastify&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-FF4438?style=flat-square&logo=redis&logoColor=white)
+[![CI](https://github.com/betobelch/proximo-busao/actions/workflows/ci.yml/badge.svg)](https://github.com/betobelch/proximo-busao/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
 [🇧🇷 Português](README.md) · 🇺🇸 English
@@ -183,7 +184,7 @@ Measured on 2026-12-25 in demo mode, with client, API, PostgreSQL and Redis on t
 ## Limitations
 
 - **Not yet tested against the real SPTrans API**, for lack of a token. The client follows the official documentation and was tested against a fake server. The first thing to check is how direction maps to origin and destination, in `src/clients/conversao.ts`.
-- **The Docker image, Compose and Testcontainers have not run yet:** the development machine has no virtualization. Integration tests used native PostgreSQL and Redis. The CI, which will also build the image and start Compose, is ready but not yet enabled in this repository.
+- **The Docker image and Compose have only run in CI**, in demo mode: on every push, it runs the tests with Testcontainers, builds the image, starts everything and checks `/saude`. The development machine has no virtualization; there, integration tests use native PostgreSQL and Redis.
 - Fixtures come from OpenStreetMap, in Olho Vivo's format, rather than from recorded responses. The demo line codes (90001 to 90004) are fictitious. Details in [fixtures/README.md](fixtures/README.md).
 - `/paradas/proximas` only knows stops that were already queried, those on monitored lines and those imported from GTFS.
 - Public holidays count as weekdays in the headway figures.

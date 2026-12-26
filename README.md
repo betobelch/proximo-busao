@@ -9,6 +9,7 @@
 ![Fastify](https://img.shields.io/badge/Fastify-000000?style=flat-square&logo=fastify&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-FF4438?style=flat-square&logo=redis&logoColor=white)
+[![CI](https://github.com/betobelch/proximo-busao/actions/workflows/ci.yml/badge.svg)](https://github.com/betobelch/proximo-busao/actions/workflows/ci.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue?style=flat-square)](LICENSE)
 
 🇧🇷 Português · [🇺🇸 English](README.en.md)
@@ -183,7 +184,7 @@ As medidas são de 25/12/2026, no modo demo, com cliente, API, PostgreSQL e Redi
 ## Limitações
 
 - **Ainda não foi testado com a SPTrans de verdade**, por falta de token. O cliente segue a documentação oficial e foi testado contra um servidor falso. O ponto a conferir primeiro é a relação entre sentido, origem e destino, em `src/clients/conversao.ts`.
-- **A imagem Docker, o Compose e o Testcontainers ainda não rodaram:** a máquina de desenvolvimento não tem virtualização. Os testes de integração usaram PostgreSQL e Redis nativos. A CI, que também vai construir a imagem e subir o Compose, está pronta e ainda não foi ativada neste repositório.
+- **A imagem Docker e o Compose só rodaram na CI**, em modo demo: a cada push, ela roda os testes com Testcontainers, constrói a imagem, sobe tudo e confere `/saude`. A máquina de desenvolvimento não tem virtualização; nela, os testes de integração usam PostgreSQL e Redis nativos.
 - Os fixtures vêm do OpenStreetMap, no formato da Olho Vivo, e não de respostas gravadas. O código das linhas do demo (90001 a 90004) é fictício. Detalhes em [fixtures/README.md](fixtures/README.md).
 - `/paradas/proximas` só conhece as paradas já consultadas, as das linhas monitoradas e as importadas do GTFS.
 - Feriados contam como dias úteis nos intervalos.
