@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificacoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Os testes de integração sobem PostgreSQL e Redis com Testcontainers.
+        comando: ['lint', 'typecheck', 'test:cobertura', 'build']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.comando }}
+
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          tags: proximo-busao:ci
+          load: true
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Sobe tudo e confere /saude
+        run: |
+          docker tag proximo-busao:ci proximo-busao
+          docker compose up -d --no-build --wait --wait-timeout 120 api historico alertas
+          curl --fail --silent --show-error http://localhost:3400/saude
+      - if: failure()
+        run: docker compose logs
