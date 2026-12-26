@@ -1,0 +1,78 @@
+# docker compose up --build  →  http://localhost:3400 em modo demo, sem token.
+# Com token: crie o .env (veja .env.example) com MODO_DEMO=false e SPTRANS_TOKEN.
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  image: proximo-busao
+  init: true
+  restart: unless-stopped
+  environment: &ambiente
+    NODE_ENV: production
+    MODO_DEMO: ${MODO_DEMO:-true}
+    SPTRANS_TOKEN: ${SPTRANS_TOKEN:-}
+    INTERVALO_MINIMO_S: ${INTERVALO_MINIMO_S:-5}
+    LOG_NIVEL: ${LOG_NIVEL:-info}
+    CORS_ORIGENS: ${CORS_ORIGENS:-*}
+    CONFIAR_NO_PROXY: ${CONFIAR_NO_PROXY:-false}
+    LINHAS_MONITORADAS: ${LINHAS_MONITORADAS:-875A-10,875C-10}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    DATABASE_URL: postgres://busao:busao@postgres:5432/busao
+    REDIS_URL: redis://redis:6379
+  depends_on: &depende
+    migrar: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  api:
+    <<: *app
+    ports: ['${PORTA:-3400}:3400']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3400/saude']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  historico:
+    <<: *app
+    command: ['node', 'dist/workers/historico.js']
+
+  alertas:
+    <<: *app
+    command: ['node', 'dist/workers/alertas.js']
+
+  migrar:
+    <<: *app
+    restart: 'no'
+    command: ['node', 'dist/db/migrar.js']
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Portas só em 127.0.0.1: a senha do banco é de desenvolvimento.
+  postgres:
+    image: postgres:18-alpine
+    environment: { POSTGRES_USER: busao, POSTGRES_PASSWORD: busao, POSTGRES_DB: busao }
+    ports: ['127.0.0.1:5436:5432']
+    volumes: ['postgres:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U busao']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # noeviction: o Redis também guarda as filas do BullMQ, que não podem ser descartadas.
+  redis:
+    image: redis:8-alpine
+    command: ['redis-server', '--maxmemory-policy', 'noeviction', '--appendonly', 'yes']
+    ports: ['127.0.0.1:6383:6379']
+    volumes: ['redis:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres:
+  redis:
