@@ -12,4 +12,10 @@ aoEncerrar(ctx.log, [
   ['conexões', () => ctx.fechar()],
 ]);
 
+// No demo o catálogo cabe na memória: /paradas/proximas funciona mesmo sem o worker de histórico.
+if (config.MODO_DEMO)
+  await ctx.historico
+    .sincronizarCatalogo()
+    .catch((err: unknown) => ctx.log.warn({ err }, 'catálogo não sincronizado'));
+
 await app.listen({ host: config.HOST, port: config.PORTA });

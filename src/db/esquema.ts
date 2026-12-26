@@ -1,9 +1,11 @@
 import {
   boolean,
+  date,
   doublePrecision,
   index,
   integer,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -31,4 +33,38 @@ export const paradas = pgTable(
     vistaEm: timestamp('vista_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('paradas_posicao').on(t.latitude, t.longitude)],
+);
+
+/** Dados brutos do histórico. Apagados depois de RETENCAO_POSICOES_DIAS. */
+export const posicoes = pgTable(
+  'posicoes',
+  {
+    linhaId: integer('linha_id').notNull(),
+    prefixo: text('prefixo').notNull(),
+    capturadaEm: timestamp('capturada_em', { withTimezone: true }).notNull(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+  },
+  (t) => [
+    // A mesma posição pode vir em duas coletas seguidas; a chave descarta a repetida.
+    primaryKey({ columns: [t.linhaId, t.capturadaEm, t.prefixo] }),
+    index('posicoes_capturada_em').on(t.capturadaEm),
+  ],
+);
+
+/**
+ * Resumo permanente por linha (que já inclui o sentido), dia e hora. Guarda somas, e não médias,
+ * para que dias diferentes possam ser combinados sem perda.
+ */
+export const intervalosHora = pgTable(
+  'intervalos_hora',
+  {
+    linhaId: integer('linha_id').notNull(),
+    data: date('data', { mode: 'string' }).notNull(),
+    hora: smallint('hora').notNull(),
+    amostras: integer('amostras').notNull(),
+    somaMinutos: doublePrecision('soma_minutos').notNull(),
+    somaQuadrados: doublePrecision('soma_quadrados').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.linhaId, t.data, t.hora] })],
 );
