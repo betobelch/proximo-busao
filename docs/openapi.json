@@ -1,0 +1,3364 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Próximo Busão",
+    "version": "1.0.0",
+    "license": {
+      "name": "MIT"
+    },
+    "description": "Ônibus de São Paulo em tempo real, sobre a API Olho Vivo da SPTrans. Projeto independente, sem vínculo com a SPTrans. Com `meta.simulado: true`, os ônibus são fictícios."
+  },
+  "components": {
+    "securitySchemes": {
+      "chaveDoAlerta": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "ProblemaInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "requisicaoId": {
+            "type": "string"
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "campo": {
+                  "type": "string"
+                },
+                "mensagem": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "campo",
+                "mensagem"
+              ]
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requisicaoId"
+        ],
+        "description": "Erro no formato RFC 7807"
+      },
+      "LinhaInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Código da SPTrans, único por linha e sentido"
+          },
+          "letreiro": {
+            "type": "string",
+            "example": "875A-10"
+          },
+          "sentido": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 2
+              }
+            ]
+          },
+          "origem": {
+            "type": "string"
+          },
+          "destino": {
+            "type": "string"
+          },
+          "circular": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "letreiro",
+          "sentido",
+          "origem",
+          "destino",
+          "circular"
+        ]
+      },
+      "LinhaDetalhadaInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Código da SPTrans, único por linha e sentido"
+          },
+          "letreiro": {
+            "type": "string",
+            "example": "875A-10"
+          },
+          "sentido": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 2
+              }
+            ]
+          },
+          "origem": {
+            "type": "string"
+          },
+          "destino": {
+            "type": "string"
+          },
+          "circular": {
+            "type": "boolean"
+          },
+          "sentidos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Código da SPTrans, único por linha e sentido"
+                },
+                "sentido": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "const": 1
+                    },
+                    {
+                      "type": "number",
+                      "const": 2
+                    }
+                  ]
+                },
+                "origem": {
+                  "type": "string"
+                },
+                "destino": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "sentido",
+                "origem",
+                "destino"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "letreiro",
+          "sentido",
+          "origem",
+          "destino",
+          "circular",
+          "sentidos"
+        ]
+      },
+      "ParadaInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "nome": {
+            "type": "string"
+          },
+          "endereco": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "endereco",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "VeiculoInput": {
+        "type": "object",
+        "properties": {
+          "prefixo": {
+            "type": "string"
+          },
+          "acessivel": {
+            "type": "boolean"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "description": "Captura da posição, em UTC"
+          }
+        },
+        "required": [
+          "prefixo",
+          "acessivel",
+          "latitude",
+          "longitude",
+          "atualizadoEm"
+        ]
+      },
+      "VeiculosDaLinhaInput": {
+        "type": "object",
+        "properties": {
+          "horarioConsulta": {
+            "type": "string"
+          },
+          "veiculos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VeiculoInput"
+            }
+          }
+        },
+        "required": [
+          "horarioConsulta",
+          "veiculos"
+        ]
+      },
+      "PrevisaoDaParadaInput": {
+        "type": "object",
+        "properties": {
+          "horarioConsulta": {
+            "type": "string"
+          },
+          "parada": {
+            "$ref": "#/components/schemas/ParadaInput"
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "linha": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Código da SPTrans, único por linha e sentido"
+                    },
+                    "letreiro": {
+                      "type": "string",
+                      "example": "875A-10"
+                    },
+                    "sentido": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "const": 1
+                        },
+                        {
+                          "type": "number",
+                          "const": 2
+                        }
+                      ]
+                    },
+                    "origem": {
+                      "type": "string"
+                    },
+                    "destino": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "letreiro",
+                    "sentido",
+                    "origem",
+                    "destino"
+                  ]
+                },
+                "chegadas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "prefixo": {
+                        "type": "string"
+                      },
+                      "acessivel": {
+                        "type": "boolean"
+                      },
+                      "latitude": {
+                        "type": "number"
+                      },
+                      "longitude": {
+                        "type": "number"
+                      },
+                      "atualizadoEm": {
+                        "type": "string",
+                        "description": "Captura da posição, em UTC"
+                      },
+                      "chegadaPrevista": {
+                        "type": "string",
+                        "example": "14:32"
+                      },
+                      "minutos": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "prefixo",
+                      "acessivel",
+                      "latitude",
+                      "longitude",
+                      "atualizadoEm",
+                      "chegadaPrevista",
+                      "minutos"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "linha",
+                "chegadas"
+              ]
+            }
+          }
+        },
+        "required": [
+          "horarioConsulta",
+          "parada",
+          "linhas"
+        ]
+      },
+      "NovoAlertaInput": {
+        "type": "object",
+        "properties": {
+          "linhaId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647
+          },
+          "paradaId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647
+          },
+          "minutos": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Avisa quando faltar isto ou menos"
+          },
+          "dias": {
+            "minItems": 1,
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "description": "0 = domingo … 6 = sábado"
+          },
+          "horaInicio": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "horaFim": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "Menor que horaInicio: a janela termina no dia seguinte"
+          },
+          "canal": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tipo": {
+                    "type": "string",
+                    "const": "telegram"
+                  }
+                },
+                "required": [
+                  "tipo"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "tipo": {
+                    "type": "string",
+                    "const": "webhook"
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "tipo",
+                  "url"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "linhaId",
+          "paradaId",
+          "minutos",
+          "dias",
+          "horaInicio",
+          "horaFim",
+          "canal"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "linhaId": 90001,
+          "paradaId": 370010319,
+          "minutos": 10,
+          "dias": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "horaInicio": "07:00",
+          "horaFim": "09:00",
+          "canal": {
+            "tipo": "webhook",
+            "url": "https://exemplo.com.br/busao"
+          }
+        }
+      },
+      "AlertaInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "linhaId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "paradaId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutos": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "dias": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "horaInicio": {
+            "type": "string"
+          },
+          "horaFim": {
+            "type": "string"
+          },
+          "canal": {
+            "type": "string",
+            "enum": [
+              "telegram",
+              "webhook"
+            ]
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "linhaId",
+          "paradaId",
+          "minutos",
+          "dias",
+          "horaInicio",
+          "horaFim",
+          "canal",
+          "ativo",
+          "criadoEm"
+        ]
+      },
+      "AlertaCriadoInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "linhaId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "paradaId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutos": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "dias": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "horaInicio": {
+            "type": "string"
+          },
+          "horaFim": {
+            "type": "string"
+          },
+          "canal": {
+            "type": "string",
+            "enum": [
+              "telegram",
+              "webhook"
+            ]
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "chave": {
+            "type": "string",
+            "description": "Gerencia este alerta. Só aparece aqui"
+          },
+          "segredo": {
+            "description": "Confere a assinatura do webhook. Só aparece aqui",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vincularEm": {
+            "description": "Telegram: abra este link em até 24 h para ativar",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "linhaId",
+          "paradaId",
+          "minutos",
+          "dias",
+          "horaInicio",
+          "horaFim",
+          "canal",
+          "ativo",
+          "criadoEm",
+          "chave",
+          "segredo",
+          "vincularEm"
+        ]
+      },
+      "IntervalosInput": {
+        "type": "object",
+        "properties": {
+          "desde": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "tipoDia": {
+            "type": "string",
+            "enum": [
+              "todos",
+              "util",
+              "sabado",
+              "domingo"
+            ]
+          },
+          "diasComDados": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "geral": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "amostras": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "mediaMinutos": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "amostras",
+                  "mediaMinutos"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "faixas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amostras": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "mediaMinutos": {
+                  "type": "number"
+                },
+                "desvioMinutos": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "coeficienteVariacao": {
+                  "description": "Desvio ÷ média. Quanto menor, mais regular",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "regularidade": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "alta",
+                        "media",
+                        "baixa"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "hora": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                }
+              },
+              "required": [
+                "amostras",
+                "mediaMinutos",
+                "desvioMinutos",
+                "coeficienteVariacao",
+                "regularidade",
+                "hora"
+              ]
+            }
+          }
+        },
+        "required": [
+          "desde",
+          "tipoDia",
+          "diasComDados",
+          "geral",
+          "faixas"
+        ]
+      },
+      "SaudeInput": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degradado",
+              "falha"
+            ]
+          },
+          "modo": {
+            "type": "string",
+            "enum": [
+              "demo",
+              "real"
+            ]
+          },
+          "ativaHaS": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sptrans": {
+            "type": "object",
+            "properties": {
+              "sessao": {
+                "type": "string",
+                "enum": [
+                  "simulada",
+                  "nao-iniciada",
+                  "ativa",
+                  "falhou"
+                ]
+              },
+              "disjuntor": {
+                "type": "string",
+                "enum": [
+                  "fechado",
+                  "aberto",
+                  "meio-aberto"
+                ]
+              },
+              "ultimoSucessoEm": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "sessao",
+              "disjuntor",
+              "ultimoSucessoEm"
+            ]
+          },
+          "cache": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "falha"
+                ]
+              },
+              "latenciaMs": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "latenciaMs"
+            ]
+          },
+          "banco": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "falha"
+                ]
+              },
+              "latenciaMs": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "latenciaMs"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "modo",
+          "ativaHaS",
+          "sptrans",
+          "cache",
+          "banco"
+        ]
+      },
+      "Problema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "requisicaoId": {
+            "type": "string"
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "campo": {
+                  "type": "string"
+                },
+                "mensagem": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "campo",
+                "mensagem"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requisicaoId"
+        ],
+        "additionalProperties": false,
+        "description": "Erro no formato RFC 7807"
+      },
+      "Linha": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Código da SPTrans, único por linha e sentido"
+          },
+          "letreiro": {
+            "type": "string",
+            "example": "875A-10"
+          },
+          "sentido": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 2
+              }
+            ]
+          },
+          "origem": {
+            "type": "string"
+          },
+          "destino": {
+            "type": "string"
+          },
+          "circular": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "letreiro",
+          "sentido",
+          "origem",
+          "destino",
+          "circular"
+        ],
+        "additionalProperties": false
+      },
+      "LinhaDetalhada": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Código da SPTrans, único por linha e sentido"
+          },
+          "letreiro": {
+            "type": "string",
+            "example": "875A-10"
+          },
+          "sentido": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 2
+              }
+            ]
+          },
+          "origem": {
+            "type": "string"
+          },
+          "destino": {
+            "type": "string"
+          },
+          "circular": {
+            "type": "boolean"
+          },
+          "sentidos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Código da SPTrans, único por linha e sentido"
+                },
+                "sentido": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "const": 1
+                    },
+                    {
+                      "type": "number",
+                      "const": 2
+                    }
+                  ]
+                },
+                "origem": {
+                  "type": "string"
+                },
+                "destino": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "sentido",
+                "origem",
+                "destino"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "letreiro",
+          "sentido",
+          "origem",
+          "destino",
+          "circular",
+          "sentidos"
+        ],
+        "additionalProperties": false
+      },
+      "Parada": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "nome": {
+            "type": "string"
+          },
+          "endereco": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "endereco",
+          "latitude",
+          "longitude"
+        ],
+        "additionalProperties": false
+      },
+      "Veiculo": {
+        "type": "object",
+        "properties": {
+          "prefixo": {
+            "type": "string"
+          },
+          "acessivel": {
+            "type": "boolean"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "description": "Captura da posição, em UTC"
+          }
+        },
+        "required": [
+          "prefixo",
+          "acessivel",
+          "latitude",
+          "longitude",
+          "atualizadoEm"
+        ],
+        "additionalProperties": false
+      },
+      "VeiculosDaLinha": {
+        "type": "object",
+        "properties": {
+          "horarioConsulta": {
+            "type": "string"
+          },
+          "veiculos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Veiculo"
+            }
+          }
+        },
+        "required": [
+          "horarioConsulta",
+          "veiculos"
+        ],
+        "additionalProperties": false
+      },
+      "PrevisaoDaParada": {
+        "type": "object",
+        "properties": {
+          "horarioConsulta": {
+            "type": "string"
+          },
+          "parada": {
+            "$ref": "#/components/schemas/Parada"
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "linha": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Código da SPTrans, único por linha e sentido"
+                    },
+                    "letreiro": {
+                      "type": "string",
+                      "example": "875A-10"
+                    },
+                    "sentido": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "const": 1
+                        },
+                        {
+                          "type": "number",
+                          "const": 2
+                        }
+                      ]
+                    },
+                    "origem": {
+                      "type": "string"
+                    },
+                    "destino": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "letreiro",
+                    "sentido",
+                    "origem",
+                    "destino"
+                  ],
+                  "additionalProperties": false
+                },
+                "chegadas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "prefixo": {
+                        "type": "string"
+                      },
+                      "acessivel": {
+                        "type": "boolean"
+                      },
+                      "latitude": {
+                        "type": "number"
+                      },
+                      "longitude": {
+                        "type": "number"
+                      },
+                      "atualizadoEm": {
+                        "type": "string",
+                        "description": "Captura da posição, em UTC"
+                      },
+                      "chegadaPrevista": {
+                        "type": "string",
+                        "example": "14:32"
+                      },
+                      "minutos": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "prefixo",
+                      "acessivel",
+                      "latitude",
+                      "longitude",
+                      "atualizadoEm",
+                      "chegadaPrevista",
+                      "minutos"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "linha",
+                "chegadas"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "horarioConsulta",
+          "parada",
+          "linhas"
+        ],
+        "additionalProperties": false
+      },
+      "NovoAlerta": {
+        "type": "object",
+        "properties": {
+          "linhaId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647
+          },
+          "paradaId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647
+          },
+          "minutos": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Avisa quando faltar isto ou menos"
+          },
+          "dias": {
+            "minItems": 1,
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "description": "0 = domingo … 6 = sábado"
+          },
+          "horaInicio": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "horaFim": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "Menor que horaInicio: a janela termina no dia seguinte"
+          },
+          "canal": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tipo": {
+                    "type": "string",
+                    "const": "telegram"
+                  }
+                },
+                "required": [
+                  "tipo"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "tipo": {
+                    "type": "string",
+                    "const": "webhook"
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "tipo",
+                  "url"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "linhaId",
+          "paradaId",
+          "minutos",
+          "dias",
+          "horaInicio",
+          "horaFim",
+          "canal"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "linhaId": 90001,
+          "paradaId": 370010319,
+          "minutos": 10,
+          "dias": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "horaInicio": "07:00",
+          "horaFim": "09:00",
+          "canal": {
+            "tipo": "webhook",
+            "url": "https://exemplo.com.br/busao"
+          }
+        }
+      },
+      "Alerta": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "linhaId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "paradaId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutos": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "dias": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "horaInicio": {
+            "type": "string"
+          },
+          "horaFim": {
+            "type": "string"
+          },
+          "canal": {
+            "type": "string",
+            "enum": [
+              "telegram",
+              "webhook"
+            ]
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "linhaId",
+          "paradaId",
+          "minutos",
+          "dias",
+          "horaInicio",
+          "horaFim",
+          "canal",
+          "ativo",
+          "criadoEm"
+        ],
+        "additionalProperties": false
+      },
+      "AlertaCriado": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "linhaId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "paradaId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutos": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "dias": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "horaInicio": {
+            "type": "string"
+          },
+          "horaFim": {
+            "type": "string"
+          },
+          "canal": {
+            "type": "string",
+            "enum": [
+              "telegram",
+              "webhook"
+            ]
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "chave": {
+            "type": "string",
+            "description": "Gerencia este alerta. Só aparece aqui"
+          },
+          "segredo": {
+            "description": "Confere a assinatura do webhook. Só aparece aqui",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vincularEm": {
+            "description": "Telegram: abra este link em até 24 h para ativar",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "linhaId",
+          "paradaId",
+          "minutos",
+          "dias",
+          "horaInicio",
+          "horaFim",
+          "canal",
+          "ativo",
+          "criadoEm",
+          "chave",
+          "segredo",
+          "vincularEm"
+        ],
+        "additionalProperties": false
+      },
+      "Intervalos": {
+        "type": "object",
+        "properties": {
+          "desde": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "tipoDia": {
+            "type": "string",
+            "enum": [
+              "todos",
+              "util",
+              "sabado",
+              "domingo"
+            ]
+          },
+          "diasComDados": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "geral": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "amostras": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "mediaMinutos": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "amostras",
+                  "mediaMinutos"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "faixas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amostras": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "mediaMinutos": {
+                  "type": "number"
+                },
+                "desvioMinutos": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "coeficienteVariacao": {
+                  "description": "Desvio ÷ média. Quanto menor, mais regular",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "regularidade": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "alta",
+                        "media",
+                        "baixa"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "hora": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                }
+              },
+              "required": [
+                "amostras",
+                "mediaMinutos",
+                "desvioMinutos",
+                "coeficienteVariacao",
+                "regularidade",
+                "hora"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "desde",
+          "tipoDia",
+          "diasComDados",
+          "geral",
+          "faixas"
+        ],
+        "additionalProperties": false
+      },
+      "Saude": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degradado",
+              "falha"
+            ]
+          },
+          "modo": {
+            "type": "string",
+            "enum": [
+              "demo",
+              "real"
+            ]
+          },
+          "ativaHaS": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sptrans": {
+            "type": "object",
+            "properties": {
+              "sessao": {
+                "type": "string",
+                "enum": [
+                  "simulada",
+                  "nao-iniciada",
+                  "ativa",
+                  "falhou"
+                ]
+              },
+              "disjuntor": {
+                "type": "string",
+                "enum": [
+                  "fechado",
+                  "aberto",
+                  "meio-aberto"
+                ]
+              },
+              "ultimoSucessoEm": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "sessao",
+              "disjuntor",
+              "ultimoSucessoEm"
+            ],
+            "additionalProperties": false
+          },
+          "cache": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "falha"
+                ]
+              },
+              "latenciaMs": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "latenciaMs"
+            ],
+            "additionalProperties": false
+          },
+          "banco": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "falha"
+                ]
+              },
+              "latenciaMs": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "latenciaMs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "modo",
+          "ativaHaS",
+          "sptrans",
+          "cache",
+          "banco"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/saude": {
+      "get": {
+        "summary": "Estado da aplicação, da sessão com a SPTrans, do cache e do banco",
+        "tags": [
+          "Operação"
+        ],
+        "description": "Responde 503 se o banco falhar. SPTrans ou cache fora do ar deixam a API degradada.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/linhas": {
+      "get": {
+        "summary": "Busca linhas por número ou nome",
+        "tags": [
+          "Linhas"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 80
+            },
+            "in": "query",
+            "name": "busca",
+            "required": true,
+            "description": "Número ou parte do nome"
+          },
+          {
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "in": "query",
+            "name": "pagina",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "porPagina",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Linha"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "atualizadoEm": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Quando o dado foi buscado na origem"
+                        },
+                        "desatualizado": {
+                          "type": "boolean",
+                          "description": "true: a SPTrans falhou e este é o último valor conhecido"
+                        },
+                        "simulado": {
+                          "type": "boolean",
+                          "description": "true: dado do modo demo, não de ônibus reais"
+                        },
+                        "paginacao": {
+                          "type": "object",
+                          "properties": {
+                            "pagina": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "porPagina": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "paginas": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "pagina",
+                            "porPagina",
+                            "total",
+                            "paginas"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "atualizadoEm",
+                        "desatualizado",
+                        "simulado",
+                        "paginacao"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "dados",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A SPTrans falhou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço ou SPTrans fora do ar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "A SPTrans demorou demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/linhas/{id}": {
+      "get": {
+        "summary": "Detalhes da linha e seus sentidos",
+        "tags": [
+          "Linhas"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "$ref": "#/components/schemas/LinhaDetalhada"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "atualizadoEm": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Quando o dado foi buscado na origem"
+                        },
+                        "desatualizado": {
+                          "type": "boolean",
+                          "description": "true: a SPTrans falhou e este é o último valor conhecido"
+                        },
+                        "simulado": {
+                          "type": "boolean",
+                          "description": "true: dado do modo demo, não de ônibus reais"
+                        }
+                      },
+                      "required": [
+                        "atualizadoEm",
+                        "desatualizado",
+                        "simulado"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "dados",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A SPTrans falhou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço ou SPTrans fora do ar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "A SPTrans demorou demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/linhas/{id}/veiculos": {
+      "get": {
+        "summary": "Posição atual dos ônibus da linha",
+        "tags": [
+          "Linhas"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "$ref": "#/components/schemas/VeiculosDaLinha"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "atualizadoEm": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Quando o dado foi buscado na origem"
+                        },
+                        "desatualizado": {
+                          "type": "boolean",
+                          "description": "true: a SPTrans falhou e este é o último valor conhecido"
+                        },
+                        "simulado": {
+                          "type": "boolean",
+                          "description": "true: dado do modo demo, não de ônibus reais"
+                        }
+                      },
+                      "required": [
+                        "atualizadoEm",
+                        "desatualizado",
+                        "simulado"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "dados",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A SPTrans falhou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço ou SPTrans fora do ar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "A SPTrans demorou demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/linhas/{id}/paradas": {
+      "get": {
+        "summary": "Paradas atendidas pela linha",
+        "tags": [
+          "Linhas"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Parada"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "atualizadoEm": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Quando o dado foi buscado na origem"
+                        },
+                        "desatualizado": {
+                          "type": "boolean",
+                          "description": "true: a SPTrans falhou e este é o último valor conhecido"
+                        },
+                        "simulado": {
+                          "type": "boolean",
+                          "description": "true: dado do modo demo, não de ônibus reais"
+                        }
+                      },
+                      "required": [
+                        "atualizadoEm",
+                        "desatualizado",
+                        "simulado"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "dados",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A SPTrans falhou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço ou SPTrans fora do ar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "A SPTrans demorou demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/paradas": {
+      "get": {
+        "summary": "Busca paradas por nome ou endereço",
+        "tags": [
+          "Paradas"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 80
+            },
+            "in": "query",
+            "name": "busca",
+            "required": true,
+            "description": "Número ou parte do nome"
+          },
+          {
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "in": "query",
+            "name": "pagina",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "porPagina",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Parada"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "atualizadoEm": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Quando o dado foi buscado na origem"
+                        },
+                        "desatualizado": {
+                          "type": "boolean",
+                          "description": "true: a SPTrans falhou e este é o último valor conhecido"
+                        },
+                        "simulado": {
+                          "type": "boolean",
+                          "description": "true: dado do modo demo, não de ônibus reais"
+                        },
+                        "paginacao": {
+                          "type": "object",
+                          "properties": {
+                            "pagina": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "porPagina": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "paginas": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "pagina",
+                            "porPagina",
+                            "total",
+                            "paginas"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "atualizadoEm",
+                        "desatualizado",
+                        "simulado",
+                        "paginacao"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "dados",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A SPTrans falhou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço ou SPTrans fora do ar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "A SPTrans demorou demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/paradas/proximas": {
+      "get": {
+        "summary": "Paradas próximas de um ponto",
+        "tags": [
+          "Paradas"
+        ],
+        "description": "A Olho Vivo não busca paradas por posição. Esta rota usa o catálogo local, formado pelas paradas já consultadas, pelas das linhas monitoradas e pelas importadas do GTFS.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90,
+              "example": -23.5614
+            },
+            "in": "query",
+            "name": "lat",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180,
+              "example": -46.6559
+            },
+            "in": "query",
+            "name": "lng",
+            "required": true
+          },
+          {
+            "schema": {
+              "default": 500,
+              "type": "integer",
+              "minimum": 50,
+              "maximum": 5000
+            },
+            "in": "query",
+            "name": "raio",
+            "required": false,
+            "description": "Metros"
+          },
+          {
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "in": "query",
+            "name": "pagina",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "porPagina",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "nome": {
+                            "type": "string"
+                          },
+                          "endereco": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "latitude": {
+                            "type": "number"
+                          },
+                          "longitude": {
+                            "type": "number"
+                          },
+                          "distanciaM": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "nome",
+                          "endereco",
+                          "latitude",
+                          "longitude",
+                          "distanciaM"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "atualizadoEm": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Quando o dado foi buscado na origem"
+                        },
+                        "desatualizado": {
+                          "type": "boolean",
+                          "description": "true: a SPTrans falhou e este é o último valor conhecido"
+                        },
+                        "simulado": {
+                          "type": "boolean",
+                          "description": "true: dado do modo demo, não de ônibus reais"
+                        },
+                        "paginacao": {
+                          "type": "object",
+                          "properties": {
+                            "pagina": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "porPagina": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "paginas": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "pagina",
+                            "porPagina",
+                            "total",
+                            "paginas"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "atualizadoEm",
+                        "desatualizado",
+                        "simulado",
+                        "paginacao"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "dados",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/paradas/{id}/previsao": {
+      "get": {
+        "summary": "Previsão de chegada dos ônibus na parada",
+        "tags": [
+          "Paradas"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "$ref": "#/components/schemas/PrevisaoDaParada"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "atualizadoEm": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Quando o dado foi buscado na origem"
+                        },
+                        "desatualizado": {
+                          "type": "boolean",
+                          "description": "true: a SPTrans falhou e este é o último valor conhecido"
+                        },
+                        "simulado": {
+                          "type": "boolean",
+                          "description": "true: dado do modo demo, não de ônibus reais"
+                        }
+                      },
+                      "required": [
+                        "atualizadoEm",
+                        "desatualizado",
+                        "simulado"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "dados",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A SPTrans falhou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço ou SPTrans fora do ar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "A SPTrans demorou demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/linhas/{id}/ao-vivo": {
+      "get": {
+        "summary": "Acompanha os ônibus da linha por Server-Sent Events",
+        "tags": [
+          "Tempo real"
+        ],
+        "description": "Eventos: `posicoes`, com o mesmo corpo de /linhas/{id}/veiculos, e `erro`, com `detalhe`. A conexão continua aberta depois de um erro. No navegador, use `EventSource`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fluxo de eventos",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A SPTrans falhou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço ou SPTrans fora do ar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "A SPTrans demorou demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/linhas/{id}/intervalos": {
+      "get": {
+        "summary": "Intervalo médio entre ônibus por faixa de horário",
+        "tags": [
+          "Histórico"
+        ],
+        "description": "Calculado a partir das posições gravadas pelo worker de histórico. Só há dados para as linhas em LINHAS_MONITORADAS; para as demais, `faixas` vem vazia.",
+        "parameters": [
+          {
+            "schema": {
+              "default": 30,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "in": "query",
+            "name": "dias",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "todos",
+              "type": "string",
+              "enum": [
+                "todos",
+                "util",
+                "sabado",
+                "domingo"
+              ]
+            },
+            "in": "query",
+            "name": "tipoDia",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "$ref": "#/components/schemas/Intervalos"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "atualizadoEm": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "Quando o dado foi buscado na origem"
+                        },
+                        "desatualizado": {
+                          "type": "boolean",
+                          "description": "true: a SPTrans falhou e este é o último valor conhecido"
+                        },
+                        "simulado": {
+                          "type": "boolean",
+                          "description": "true: dado do modo demo, não de ônibus reais"
+                        }
+                      },
+                      "required": [
+                        "atualizadoEm",
+                        "desatualizado",
+                        "simulado"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "dados",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A SPTrans falhou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço ou SPTrans fora do ar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "A SPTrans demorou demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alertas": {
+      "post": {
+        "summary": "Cria um alerta: “me avise quando a linha X estiver a N minutos da parada Y”",
+        "tags": [
+          "Alertas"
+        ],
+        "description": "Dispara uma vez por janela. O webhook recebe um POST assinado: `x-busao-assinatura` é `sha256=` + HMAC-SHA256 de `x-busao-instante` + `.` + corpo, com o `segredo`. Uma entrega pode se repetir se a resposta se perder; use `x-busao-id` para descartar repetidas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoAlertaInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "$ref": "#/components/schemas/AlertaCriado"
+                    }
+                  },
+                  "required": [
+                    "dados"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A SPTrans falhou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço ou SPTrans fora do ar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "A SPTrans demorou demais",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alertas/{id}": {
+      "get": {
+        "summary": "Consulta um alerta",
+        "tags": [
+          "Alertas"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "chaveDoAlerta": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dados": {
+                      "$ref": "#/components/schemas/Alerta"
+                    }
+                  },
+                  "required": [
+                    "dados"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente ou errada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Apaga um alerta",
+        "tags": [
+          "Alertas"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "chaveDoAlerta": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Apagado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Apagado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente ou errada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Linhas"
+    },
+    {
+      "name": "Paradas"
+    },
+    {
+      "name": "Tempo real"
+    },
+    {
+      "name": "Histórico"
+    },
+    {
+      "name": "Alertas"
+    },
+    {
+      "name": "Operação"
+    }
+  ]
+}

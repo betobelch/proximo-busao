@@ -1,0 +1,60 @@
+### Coleção para o REST Client (VS Code) ou o cliente HTTP dos IDEs da JetBrains.
+### Os códigos abaixo são os do modo demo.
+@base = http://localhost:3400
+
+### Estado da aplicação
+GET {{base}}/saude
+
+### Buscar linhas
+GET {{base}}/linhas?busca=875&pagina=1&porPagina=10
+
+### Detalhes e sentidos
+GET {{base}}/linhas/90001
+
+### Ônibus agora
+GET {{base}}/linhas/90001/veiculos
+
+### Paradas da linha
+GET {{base}}/linhas/90001/paradas
+
+### Ônibus ao vivo (Server-Sent Events)
+GET {{base}}/linhas/90001/ao-vivo
+Accept: text/event-stream
+
+### Intervalos em dias úteis
+GET {{base}}/linhas/90001/intervalos?dias=30&tipoDia=util
+
+### Buscar paradas
+GET {{base}}/paradas?busca=paulista
+
+### Paradas a até 600 m do MASP
+GET {{base}}/paradas/proximas?lat=-23.5614&lng=-46.6559&raio=600
+
+### Previsão de chegada
+GET {{base}}/paradas/370010319/previsao
+
+### Criar alerta por webhook
+# @name alerta
+POST {{base}}/alertas
+Content-Type: application/json
+
+{
+  "linhaId": 90001,
+  "paradaId": 370010319,
+  "minutos": 10,
+  "dias": [1, 2, 3, 4, 5],
+  "horaInicio": "07:00",
+  "horaFim": "09:00",
+  "canal": { "tipo": "webhook", "url": "https://exemplo.com.br/busao" }
+}
+
+### Consultar o alerta criado
+GET {{base}}/alertas/{{alerta.response.body.dados.id}}
+Authorization: Bearer {{alerta.response.body.dados.chave}}
+
+### Apagar o alerta criado
+DELETE {{base}}/alertas/{{alerta.response.body.dados.id}}
+Authorization: Bearer {{alerta.response.body.dados.chave}}
+
+### Erro no formato RFC 7807
+GET {{base}}/linhas/1
