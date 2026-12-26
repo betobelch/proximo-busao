@@ -88,6 +88,14 @@ export class RepositorioHistorico {
       .orderBy(intervalosHora.hora);
   }
 
+  async diasComDados(linhaId: number, desde: string, tipo: TipoDia): Promise<number> {
+    const [r] = await this.db
+      .select({ n: sql<number>`count(distinct ${intervalosHora.data})::int` })
+      .from(intervalosHora)
+      .where(and(eq(intervalosHora.linhaId, linhaId), gte(intervalosHora.data, desde), filtroDia[tipo]));
+    return r!.n;
+  }
+
   /** Em lotes, para não segurar a tabela durante a limpeza. */
   async apagarPosicoesAntes(limite: Date, lote = 20_000): Promise<number> {
     let total = 0;

@@ -18,7 +18,8 @@ const Intervalos = z
   .object({
     desde: z.string().meta({ example: '2026-12-01' }),
     tipoDia: z.enum(['todos', 'util', 'sabado', 'domingo']),
-    geral: Resumo.nullable(),
+    diasComDados: z.number().int(),
+    geral: Resumo.pick({ amostras: true, mediaMinutos: true }).nullable(),
     faixas: z.array(Resumo.extend({ hora: z.number().int().min(0).max(23) })),
   })
   .meta({ id: 'Intervalos' });

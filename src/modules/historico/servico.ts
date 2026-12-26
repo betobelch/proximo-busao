@@ -94,7 +94,10 @@ export class ServicoHistorico {
   async intervalos(linhaId: number, dias: number, tipoDia: TipoDia, agora = new Date()) {
     await this.linhas.obter(linhaId);
     const desde = somarDias(horaLocal(agora).data, 1 - dias);
-    const somas = await this.repo.somasPorHora(linhaId, desde, tipoDia);
+    const [somas, diasComDados] = await Promise.all([
+      this.repo.somasPorHora(linhaId, desde, tipoDia),
+      this.repo.diasComDados(linhaId, desde, tipoDia),
+    ]);
     const total = somas.reduce(
       (t, s) => ({
         amostras: t.amostras + s.amostras,
@@ -106,7 +109,9 @@ export class ServicoHistorico {
     return {
       desde,
       tipoDia,
-      geral: total.amostras ? resumir(total) : null,
+      diasComDados,
+      // Sem regularidade no geral: a diferença entre pico e madrugada pareceria irregularidade.
+      geral: total.amostras ? { amostras: total.amostras, mediaMinutos: resumir(total).mediaMinutos } : null,
       faixas: somas.map((s) => ({ hora: s.hora, ...resumir(s) })),
     };
   }
