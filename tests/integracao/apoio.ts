@@ -9,7 +9,7 @@ import { TOKEN_FALSO, URL_FALSA } from '../apoio/sptrans-falsa.js';
 
 /** Cada arquivo de teste usa um banco e um Redis lógico só dele, para rodarem em paralelo. */
 const numero = Number(process.env.VITEST_POOL_ID ?? 1);
-function urls() {
+export function urls() {
   const banco = new URL(inject('bancoUrl'));
   banco.pathname += `_${numero}`;
   const redis = new URL(inject('redisUrl'));
