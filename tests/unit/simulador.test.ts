@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PASTA_FIXTURES } from '../../src/clients/index.js';
+import { lerFixtures } from '../../src/clients/fixtures.js';
 import { ClienteOlhoVivo } from '../../src/clients/olho-vivo.js';
 import { Simulador } from '../../src/clients/simulador.js';
 import { distanciaM } from '../../src/shared/geo.js';
 
 let agora = new Date('2026-12-22T11:00:00Z'); // terça, 08:00 em São Paulo
 const relogio = () => agora;
-const novo = () => new ClienteOlhoVivo(new Simulador(PASTA_FIXTURES, relogio));
+const novo = () => new ClienteOlhoVivo(new Simulador(lerFixtures(), relogio));
 
 describe('simulador do modo demo', () => {
   it('busca linhas por número e por nome, sem depender de acento', async () => {

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pino } from 'pino';
 import { LinhasBrutas, ParadasBrutas } from '../src/clients/esquemas.js';
-import { PASTA_FIXTURES } from '../src/clients/index.js';
+import { PASTA_FIXTURES } from '../src/clients/fixtures.js';
 import { SessaoEmMemoria } from '../src/clients/sessao.js';
 import { TransporteHttp } from '../src/clients/transporte-http.js';
 

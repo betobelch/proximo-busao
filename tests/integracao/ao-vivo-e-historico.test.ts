@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { connect, type AddressInfo } from 'node:net';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { PASTA_FIXTURES } from '../../src/clients/index.js';
+import { lerFixtures } from '../../src/clients/fixtures.js';
 import { ClienteOlhoVivo } from '../../src/clients/olho-vivo.js';
 import { Simulador } from '../../src/clients/simulador.js';
 import { RepositorioHistorico } from '../../src/modules/historico/repositorio.js';
@@ -103,7 +103,7 @@ describe('histórico', () => {
     // Quatro horas de operação simulada, gravadas minuto a minuto.
     const agora = new Date('2026-12-22T15:00:00Z');
     let relogio = agora;
-    const sim = new ClienteOlhoVivo(new Simulador(PASTA_FIXTURES, () => relogio));
+    const sim = new ClienteOlhoVivo(new Simulador(lerFixtures(), () => relogio));
     const repo = new RepositorioHistorico(t.ctx.db);
     for (let m = 240; m > 0; m--) {
       relogio = new Date(agora.getTime() - m * 60_000);

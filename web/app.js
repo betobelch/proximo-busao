@@ -1,3 +1,4 @@
+import { aoVivo, api } from './fonte.js';
 import { desenharIntervalos } from './grafico.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,18 +27,6 @@ let paradaAberta = null;
 let relogioPrevisao = null;
 const onibus = new Map(); // prefixo → { marcador, de, para, inicio, duracao }
 const pontos = new Map(); // id da parada → { marcador, item }
-
-async function api(caminho) {
-  let r;
-  try {
-    r = await fetch(caminho);
-  } catch {
-    throw new Error('Sem conexão com o servidor. Confira sua internet e tente de novo.');
-  }
-  const corpo = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(corpo.detail ?? 'O servidor não respondeu como esperado. Tente de novo.');
-  return corpo;
-}
 
 // ---------- Busca ----------
 
@@ -215,7 +204,7 @@ async function atualizarPrevisao(id, caixa) {
 
 function ligar() {
   if (!atual || fonte) return;
-  fonte = new EventSource(`/linhas/${atual.id}/ao-vivo`);
+  fonte = aoVivo(atual.id);
   fonte.addEventListener('posicoes', (ev) => {
     const { dados, meta } = JSON.parse(ev.data);
     moverOnibus(dados.veiculos);

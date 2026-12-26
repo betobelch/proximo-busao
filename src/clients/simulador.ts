@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { z } from 'zod';
 import { distanciaAoSegmento, distanciaM, type Ponto } from '../shared/geo.js';
 import { hhmm, horaLocal, instanteLocal, somarDias } from '../shared/tempo.js';
@@ -69,18 +67,14 @@ export class Simulador implements Transporte {
   private readonly viagens = new Map<string, Viagem[]>();
 
   constructor(
-    pasta: string,
+    fixtures: unknown[],
     private readonly agora: () => Date = () => new Date(),
   ) {
     this.linhas = new Map(
-      fs
-        .readdirSync(pasta)
-        .filter((f) => f.endsWith('.json'))
-        .sort()
-        .map((f) => {
-          const l = preparar(Fixture.parse(JSON.parse(fs.readFileSync(path.join(pasta, f), 'utf8'))));
-          return [l.linha.cl, l];
-        }),
+      fixtures.map((f) => {
+        const l = preparar(Fixture.parse(f));
+        return [l.linha.cl, l];
+      }),
     );
   }
 

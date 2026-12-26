@@ -19,6 +19,8 @@
 
 > Gravado no modo demo, com o movimento dez vezes mais rápido. As linhas e as paradas são reais; os ônibus e os horários são simulados.
 
+**[Abrir a demonstração](https://any.bittracos.workers.dev/demos/proximo-busao/)**: a interface com o simulador rodando no navegador, sem servidor.
+
 ## O problema
 
 A SPTrans publica a posição de todos os ônibus de São Paulo, mas a API oficial é difícil de usar. Os campos se chamam `cl`, `py`, `lt0`. A sessão depende de um cookie que expira sem aviso. Não há consulta de linha por código, busca de paradas por localização, tempo real nem histórico.
@@ -43,7 +45,7 @@ Uma API com nomes legíveis, erros padronizados e documentação OpenAPI, que ac
 - **PostgreSQL** com **Drizzle** e migrações versionadas. **Redis** para cache, sessão, limite de uso e filas (**BullMQ**).
 - **Pino** para logs em JSON, com um ID por requisição.
 - **Leaflet** e JavaScript puro na interface, sem etapa de build.
-- **Vitest**, **MSW** e **Testcontainers**. **Docker Compose** e **GitHub Actions**.
+- **Vitest**, **MSW** e **Testcontainers**. **Docker Compose**.
 
 ### Arquitetura
 
@@ -109,6 +111,7 @@ npm run dev:alertas                   # em outro terminal
 | `npm run lint` e `npm run typecheck`    | ESLint, Prettier e tipos                                             |
 | `npm run paradas:importar -- stops.txt` | Carrega todas as paradas da cidade a partir do GTFS da SPTrans       |
 | `npm run fixtures:gravar -- 875A-10`    | Troca linha e paradas do demo por respostas reais (precisa de token) |
+| `npm run exportar:demo`                 | Gera a interface sem servidor, com o simulador no navegador          |
 
 ¹ Sem Docker, defina `TESTE_DATABASE_URL` e `TESTE_REDIS_URL`. Os testes apagam o que houver nesses bancos.
 
@@ -180,7 +183,7 @@ As medidas são de 25/12/2026, no modo demo, com cliente, API, PostgreSQL e Redi
 ## Limitações
 
 - **Ainda não foi testado com a SPTrans de verdade**, por falta de token. O cliente segue a documentação oficial e foi testado contra um servidor falso. O ponto a conferir primeiro é a relação entre sentido, origem e destino, em `src/clients/conversao.ts`.
-- **A imagem Docker, o Compose e o Testcontainers ainda não rodaram:** a máquina de desenvolvimento não tem virtualização. Os testes de integração usaram PostgreSQL e Redis nativos. A CI está escrita para cobrir isso na primeira execução.
+- **A imagem Docker, o Compose e o Testcontainers ainda não rodaram:** a máquina de desenvolvimento não tem virtualização. Os testes de integração usaram PostgreSQL e Redis nativos. A CI, que também vai construir a imagem e subir o Compose, está pronta e ainda não foi ativada neste repositório.
 - Os fixtures vêm do OpenStreetMap, no formato da Olho Vivo, e não de respostas gravadas. O código das linhas do demo (90001 a 90004) é fictício. Detalhes em [fixtures/README.md](fixtures/README.md).
 - `/paradas/proximas` só conhece as paradas já consultadas, as das linhas monitoradas e as importadas do GTFS.
 - Feriados contam como dias úteis nos intervalos.

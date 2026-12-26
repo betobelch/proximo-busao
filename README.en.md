@@ -19,6 +19,8 @@
 
 > Recorded in demo mode, with movement sped up ten times. Lines and stops are real; buses and times are simulated.
 
+**[Open the demo](https://any.bittracos.workers.dev/demos/proximo-busao/)**: the interface with the simulator running in the browser, no server.
+
 ## The problem
 
 SPTrans publishes the position of every bus in São Paulo, but the official API is hard to use. Fields are named `cl`, `py`, `lt0`. The session relies on a cookie that expires without notice. There is no line lookup by code, no stop search by location, no live updates and no history.
@@ -43,7 +45,7 @@ An API with readable names, consistent errors and OpenAPI docs, which adds what 
 - **PostgreSQL** with **Drizzle** and versioned migrations. **Redis** for cache, session, rate limiting and queues (**BullMQ**).
 - **Pino** for JSON logs with a request ID.
 - **Leaflet** and plain JavaScript in the interface, with no build step.
-- **Vitest**, **MSW** and **Testcontainers**. **Docker Compose** and **GitHub Actions**.
+- **Vitest**, **MSW** and **Testcontainers**. **Docker Compose**.
 
 ### Architecture
 
@@ -109,6 +111,7 @@ npm run dev:alertas                   # in another terminal
 | `npm run lint` and `npm run typecheck`  | ESLint, Prettier and types                                           |
 | `npm run paradas:importar -- stops.txt` | Loads every stop in the city from the SPTrans GTFS feed              |
 | `npm run fixtures:gravar -- 875A-10`    | Replaces the demo line and stops with real responses (needs a token) |
+| `npm run exportar:demo`                 | Builds the serverless interface, with the simulator in the browser   |
 
 ¹ Without Docker, set `TESTE_DATABASE_URL` and `TESTE_REDIS_URL`. The tests erase whatever is in those databases.
 
@@ -180,7 +183,7 @@ Measured on 2026-12-25 in demo mode, with client, API, PostgreSQL and Redis on t
 ## Limitations
 
 - **Not yet tested against the real SPTrans API**, for lack of a token. The client follows the official documentation and was tested against a fake server. The first thing to check is how direction maps to origin and destination, in `src/clients/conversao.ts`.
-- **The Docker image, Compose and Testcontainers have not run yet:** the development machine has no virtualization. Integration tests used native PostgreSQL and Redis. The CI is written to cover this on its first run.
+- **The Docker image, Compose and Testcontainers have not run yet:** the development machine has no virtualization. Integration tests used native PostgreSQL and Redis. The CI, which will also build the image and start Compose, is ready but not yet enabled in this repository.
 - Fixtures come from OpenStreetMap, in Olho Vivo's format, rather than from recorded responses. The demo line codes (90001 to 90004) are fictitious. Details in [fixtures/README.md](fixtures/README.md).
 - `/paradas/proximas` only knows stops that were already queried, those on monitored lines and those imported from GTFS.
 - Public holidays count as weekdays in the headway figures.
