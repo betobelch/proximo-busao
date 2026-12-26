@@ -15,6 +15,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type { Contexto } from '../contexto.js';
+import { rotasAlertas } from '../modules/alertas/rotas.js';
 import { rotasHistorico } from '../modules/historico/rotas.js';
 import { rotasLinhas } from '../modules/linhas/rotas.js';
 import { rotasParadas } from '../modules/paradas/rotas.js';
@@ -91,6 +92,7 @@ export async function criarApp(ctx: Contexto) {
           'Ônibus de São Paulo em tempo real, sobre a API Olho Vivo da SPTrans. Projeto independente, ' +
           'sem vínculo com a SPTrans. Com `meta.simulado: true`, os ônibus são fictícios.',
       },
+      components: { securitySchemes: { chaveDoAlerta: { type: 'http', scheme: 'bearer' } } },
       tags: [
         { name: 'Linhas' },
         { name: 'Paradas' },
@@ -110,6 +112,7 @@ export async function criarApp(ctx: Contexto) {
   await app.register(rotasParadas, { ctx });
   await app.register(rotasAoVivo, { ctx });
   await app.register(rotasHistorico, { ctx });
+  await app.register(rotasAlertas, { ctx });
 
   await app.register(estaticos, {
     root: path.join(RAIZ, 'web'),
