@@ -12,7 +12,7 @@
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
     "dev:historico": "tsx watch --env-file-if-exists=.env src/workers/historico.ts",
     "dev:alertas": "tsx watch --env-file-if-exists=.env src/workers/alertas.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/copiar-migracoes.mjs",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "start:historico": "node --env-file-if-exists=.env dist/workers/historico.js",
     "start:alertas": "node --env-file-if-exists=.env dist/workers/alertas.js",
@@ -31,7 +31,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integracao": "vitest run --project integracao",
-    "test:cobertura": "vitest run --project unit --coverage"
+    "test:cobertura": "vitest run --coverage"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
