@@ -7,7 +7,6 @@ import { lerFixtures } from '../src/clients/fixtures.js';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const SAIDA = path.join(RAIZ, '.data/demo-estatica');
-const REPOSITORIO = 'https://github.com/betobelch/proximo-busao';
 
 interface Fixture {
   linha: { cl: number; lt: string; tl: number };
@@ -53,7 +52,8 @@ const html = fs
   .readFileSync(pagina, 'utf8')
   .replaceAll('/vendor/leaflet/', 'leaflet/')
   .replaceAll('/web/', '')
-  .replace('<a href="/docs">API</a>', `<a href="${REPOSITORIO}">Código e API</a>`)
+  // A documentação da API é servida pelo servidor, que não existe aqui.
+  .replace('<a href="/docs">API</a>', '')
   .replace('Demonstração: os ônibus', `Demonstração com ${linhas} linhas de São Paulo. Os ônibus`)
   .replace(/<noscript>.*?<\/noscript>/s, '<noscript>A demonstração precisa de JavaScript.</noscript>');
 if (/(href|src)="\//.test(html)) throw new Error('Sobrou um caminho absoluto em index.html');
