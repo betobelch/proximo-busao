@@ -20,7 +20,7 @@
 
 > Gravado no modo demo, com o movimento dez vezes mais rápido. As linhas e as paradas são reais; os ônibus e os horários são simulados.
 
-**[Abrir a demonstração](https://any.bittracos.workers.dev/demos/proximo-busao/)**: a interface com o simulador rodando no navegador, sem servidor.
+**[Abrir a demonstração](https://any.bittracos.workers.dev/demos/proximo-busao/)**: a interface com 226 linhas de São Paulo e o simulador rodando no navegador, sem servidor.
 
 ## O problema
 
@@ -112,6 +112,7 @@ npm run dev:alertas                   # em outro terminal
 | `npm run lint` e `npm run typecheck`    | ESLint, Prettier e tipos                                             |
 | `npm run paradas:importar -- stops.txt` | Carrega todas as paradas da cidade a partir do GTFS da SPTrans       |
 | `npm run fixtures:gravar -- 875A-10`    | Troca linha e paradas do demo por respostas reais (precisa de token) |
+| `npm run fixtures:osm`                  | Refaz as linhas do demo a partir do OpenStreetMap                    |
 | `npm run exportar:demo`                 | Gera a interface sem servidor, com o simulador no navegador          |
 
 ¹ Sem Docker, defina `TESTE_DATABASE_URL` e `TESTE_REDIS_URL`. Os testes apagam o que houver nesses bancos.
@@ -174,18 +175,18 @@ A resposta traz a `chave`, que consulta e apaga o alerta, e o `segredo`, que con
 
 ## Resultado
 
-- **113 testes** (83 unitários e 30 de integração), com **92% de cobertura** de instruções. Um deles derruba a sessão no meio do uso e confere que a requisição seguinte funciona.
+- **117 testes** (87 unitários e 30 de integração), com **92% de cobertura** de instruções. Um deles derruba a sessão no meio do uso e confere que a requisição seguinte funciona.
 - **50 requisições simultâneas** à mesma linha geram 1 consulta à SPTrans e 1 login, conferido em teste.
 - **200 clientes ao vivo** na mesma linha receberam todos os eventos em uma execução de 15 segundos.
 - Posições em cache: **mediana de 6 ms** (p97,5 de 62 ms) a cerca de 1.150 requisições por segundo, com 20 conexões e nenhum erro.
 
-As medidas são de 25/12/2026, no modo demo, com cliente, API, PostgreSQL e Redis no mesmo notebook (Core i5-11400H, Windows 11). Servem de referência, não de promessa.
+A contagem de testes é de 29/12/2026. As outras medidas são de 25/12/2026, no modo demo, com cliente, API, PostgreSQL e Redis no mesmo notebook (Core i5-11400H, Windows 11). Servem de referência, não de promessa.
 
 ## Limitações
 
 - **Ainda não foi testado com a SPTrans de verdade**, por falta de token. O cliente segue a documentação oficial e foi testado contra um servidor falso. O ponto a conferir primeiro é a relação entre sentido, origem e destino, em `src/clients/conversao.ts`.
 - **A imagem Docker e o Compose só rodaram na CI**, em modo demo: a cada push, ela roda os testes com Testcontainers, constrói a imagem, sobe tudo e confere `/saude`. A máquina de desenvolvimento não tem virtualização; nela, os testes de integração usam PostgreSQL e Redis nativos.
-- Os fixtures vêm do OpenStreetMap, no formato da Olho Vivo, e não de respostas gravadas. O código das linhas do demo (90001 a 90004) é fictício. Detalhes em [fixtures/README.md](fixtures/README.md).
+- Os fixtures vêm do OpenStreetMap, no formato da Olho Vivo, e não de respostas gravadas. São 226 linhas, não todas as da cidade: entraram as que estão bem mapeadas nos dois sentidos. O código delas (a partir de 90001) é fictício. Detalhes em [fixtures/README.md](fixtures/README.md).
 - `/paradas/proximas` só conhece as paradas já consultadas, as das linhas monitoradas e as importadas do GTFS.
 - Feriados contam como dias úteis nos intervalos.
 - O tempo real se move em linha reta entre duas posições, porque a Olho Vivo não informa o traçado.

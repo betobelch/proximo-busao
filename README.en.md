@@ -20,7 +20,7 @@
 
 > Recorded in demo mode, with movement sped up ten times. Lines and stops are real; buses and times are simulated.
 
-**[Open the demo](https://any.bittracos.workers.dev/demos/proximo-busao/)**: the interface with the simulator running in the browser, no server.
+**[Open the demo](https://any.bittracos.workers.dev/demos/proximo-busao/)**: the interface with 226 São Paulo lines and the simulator running in the browser, no server.
 
 ## The problem
 
@@ -112,6 +112,7 @@ npm run dev:alertas                   # in another terminal
 | `npm run lint` and `npm run typecheck`  | ESLint, Prettier and types                                           |
 | `npm run paradas:importar -- stops.txt` | Loads every stop in the city from the SPTrans GTFS feed              |
 | `npm run fixtures:gravar -- 875A-10`    | Replaces the demo line and stops with real responses (needs a token) |
+| `npm run fixtures:osm`                  | Rebuilds the demo lines from OpenStreetMap                           |
 | `npm run exportar:demo`                 | Builds the serverless interface, with the simulator in the browser   |
 
 ¹ Without Docker, set `TESTE_DATABASE_URL` and `TESTE_REDIS_URL`. The tests erase whatever is in those databases.
@@ -174,18 +175,18 @@ The response carries the `chave`, which reads and deletes the alert, and the `se
 
 ## Results
 
-- **113 tests** (83 unit and 30 integration), with **92% statement coverage**. One of them expires the session mid-use and checks that the next request works.
+- **117 tests** (87 unit and 30 integration), with **92% statement coverage**. One of them expires the session mid-use and checks that the next request works.
 - **50 simultaneous requests** for the same line produce 1 SPTrans call and 1 login, checked in a test.
 - **200 live clients** on the same line received every event in a 15-second run.
 - Cached positions: **6 ms median** (62 ms p97.5) at about 1,150 requests per second, with 20 connections and no errors.
 
-Measured on 2026-12-25 in demo mode, with client, API, PostgreSQL and Redis on the same laptop (Core i5-11400H, Windows 11). Treat them as a reference, not a promise.
+The test count is from 29 December 2026. The rest was measured on 2026-12-25 in demo mode, with client, API, PostgreSQL and Redis on the same laptop (Core i5-11400H, Windows 11). Treat them as a reference, not a promise.
 
 ## Limitations
 
 - **Not yet tested against the real SPTrans API**, for lack of a token. The client follows the official documentation and was tested against a fake server. The first thing to check is how direction maps to origin and destination, in `src/clients/conversao.ts`.
 - **The Docker image and Compose have only run in CI**, in demo mode: on every push, it runs the tests with Testcontainers, builds the image, starts everything and checks `/saude`. The development machine has no virtualization; there, integration tests use native PostgreSQL and Redis.
-- Fixtures come from OpenStreetMap, in Olho Vivo's format, rather than from recorded responses. The demo line codes (90001 to 90004) are fictitious. Details in [fixtures/README.md](fixtures/README.md).
+- Fixtures come from OpenStreetMap, in Olho Vivo's format, rather than from recorded responses. There are 226 lines, not every line in the city: only those well mapped in both directions. Their codes (from 90001) are fictitious. Details in [fixtures/README.md](fixtures/README.md).
 - `/paradas/proximas` only knows stops that were already queried, those on monitored lines and those imported from GTFS.
 - Public holidays count as weekdays in the headway figures.
 - Live buses move in a straight line between two positions, because Olho Vivo doesn't provide the route shape.

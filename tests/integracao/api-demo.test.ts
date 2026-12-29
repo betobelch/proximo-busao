@@ -9,15 +9,15 @@ afterAll(() => t.fechar());
 
 describe('modo demo', () => {
   it('busca linhas com paginação', async () => {
-    const r = await t.get('/linhas?busca=875&porPagina=3');
+    const r = await t.get('/linhas?busca=875A&porPagina=1');
     expect(r.status).toBe(200);
-    expect(r.corpo.dados).toHaveLength(3);
+    expect(r.corpo.dados).toHaveLength(1);
     expect(r.corpo.meta).toMatchObject({
       simulado: true,
       desatualizado: false,
-      paginacao: { pagina: 1, total: 4, paginas: 2 },
+      paginacao: { pagina: 1, total: 2, paginas: 2 },
     });
-    expect((await t.get('/linhas?busca=875&porPagina=3&pagina=2')).corpo.dados).toHaveLength(1);
+    expect((await t.get('/linhas?busca=875A&porPagina=1&pagina=2')).corpo.dados).toHaveLength(1);
   });
 
   it('detalha a linha com os dois sentidos, mesmo sem busca anterior', async () => {
@@ -32,7 +32,9 @@ describe('modo demo', () => {
     expect(paradas).toHaveLength(62);
     const r = await t.get(`/paradas/${paradas[40].id}/previsao`);
     expect(r.corpo.dados.parada.nome).toBe(paradas[40].nome);
-    expect(r.corpo.dados.linhas[0].linha.letreiro).toBe('875A-10');
+    expect(r.corpo.dados.linhas.map((l: { linha: { letreiro: string } }) => l.linha.letreiro)).toContain(
+      '875A-10',
+    );
   });
 
   it('acha paradas próximas, da mais perto para a mais longe', async () => {

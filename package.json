@@ -21,7 +21,7 @@
     "infra:local": "node scripts/infra-local.mjs",
     "demo:historico": "tsx --env-file-if-exists=.env scripts/semear-historico-demo.ts",
     "paradas:importar": "tsx --env-file-if-exists=.env scripts/importar-paradas-gtfs.ts",
-    "fixtures:osm": "node scripts/gerar-fixtures-osm.mjs",
+    "fixtures:osm": "tsx scripts/gerar-fixtures-osm.ts",
     "fixtures:gravar": "tsx --env-file-if-exists=.env scripts/gravar-fixtures.ts",
     "openapi:exportar": "tsx scripts/exportar-openapi.ts",
     "exportar:demo": "tsx scripts/exportar-demo.ts",

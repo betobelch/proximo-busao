@@ -16,6 +16,8 @@ const Fixture = z.object({
   trajeto: z.array(z.tuple([z.number(), z.number()])).min(2),
 });
 
+type Fixture = z.infer<typeof Fixture>;
+
 interface LinhaSimulada {
   linha: LinhaBruta;
   paradas: Array<ParadaBruta & { distancia: number }>;
@@ -63,19 +65,31 @@ const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toUpp
  * em processos separados, veem os mesmos ônibus.
  */
 export class Simulador implements Transporte {
-  private readonly linhas: Map<number, LinhaSimulada>;
+  private readonly fixtures = new Map<number, Fixture>();
+  /** Traçado medido e paradas posicionadas, só das linhas já usadas: são centenas. */
+  private readonly prontas = new Map<number, LinhaSimulada>();
   private readonly viagens = new Map<string, Viagem[]>();
 
   constructor(
     fixtures: unknown[],
     private readonly agora: () => Date = () => new Date(),
   ) {
-    this.linhas = new Map(
-      fixtures.map((f) => {
-        const l = preparar(Fixture.parse(f));
-        return [l.linha.cl, l];
-      }),
-    );
+    for (const f of fixtures) this.adicionar(f);
+  }
+
+  adicionar(fixture: unknown): void {
+    const f = Fixture.parse(fixture);
+    this.fixtures.set(f.linha.cl, f);
+  }
+
+  private linha(codigo: number): LinhaSimulada | undefined {
+    const pronta = this.prontas.get(codigo);
+    if (pronta) return pronta;
+    const f = this.fixtures.get(codigo);
+    if (!f) return undefined;
+    const l = preparar(f);
+    this.prontas.set(codigo, l);
+    return l;
   }
 
   estado(): EstadoTransporte {
@@ -94,7 +108,7 @@ export class Simulador implements Transporte {
       case '/Parada/Buscar':
         return this.buscarParadas(String(params.termosBusca));
       case '/Parada/BuscarParadasPorLinha':
-        return (this.linhas.get(Number(params.codigoLinha))?.paradas ?? []).map(semDistancia);
+        return this.fixtures.get(Number(params.codigoLinha))?.paradas ?? [];
       case '/Posicao':
         return this.posicaoGeral();
       case '/Posicao/Linha':
@@ -107,43 +121,42 @@ export class Simulador implements Transporte {
   }
 
   private buscarLinhas(termo: string): LinhaBruta[] {
-    const t = semAcento(termo);
-    return [...this.linhas.values()]
-      .map((l) => l.linha)
-      .filter((l) => semAcento(`${l.lt}-${l.tl} ${l.tp} ${l.ts}`).includes(t));
+    return filtrarLinhas(
+      [...this.fixtures.values()].map((f) => f.linha),
+      termo,
+    );
   }
 
   private buscarParadas(termo: string): ParadaBruta[] {
     const t = semAcento(termo);
-    const unicas = new Map([...this.linhas.values()].flatMap((l) => l.paradas).map((p) => [p.cp, p]));
-    return [...unicas.values()]
-      .filter((p) => semAcento(`${p.np ?? ''} ${p.ed ?? ''}`).includes(t))
-      .map(semDistancia);
+    const unicas = new Map([...this.fixtures.values()].flatMap((f) => f.paradas).map((p) => [p.cp, p]));
+    return [...unicas.values()].filter((p) => semAcento(`${p.np ?? ''} ${p.ed ?? ''}`).includes(t));
   }
 
   private posicaoGeral(): PosicaoGeralBruta {
     const agora = this.agora();
     return {
       hr: hhmm(agora),
-      l: [...this.linhas.values()].map((l) => ({
-        ...resumo(l.linha),
-        qv: this.emCirculacao(l, agora).length,
-      })),
+      l: [...this.fixtures.keys()].map((codigo) => {
+        const l = this.linha(codigo)!;
+        return { ...resumo(l.linha), qv: this.emCirculacao(l, agora).length };
+      }),
     };
   }
 
   private posicaoLinha(codigo: number): PosicaoLinhaBruta {
     const agora = this.agora();
-    const l = this.linhas.get(codigo);
+    const l = this.linha(codigo);
     return { hr: hhmm(agora), vs: l ? this.emCirculacao(l, agora).map((v) => veiculo(l, v, agora)) : [] };
   }
 
   private previsao(codigo: number): PrevisaoParadaBruta {
     const agora = this.agora();
     const hr = hhmm(agora);
-    const atendem = [...this.linhas.values()].flatMap((l) => {
-      const parada = l.paradas.find((p) => p.cp === codigo);
-      return parada ? [{ l, parada }] : [];
+    const atendem = [...this.fixtures.values()].flatMap((f) => {
+      if (!f.paradas.some((p) => p.cp === codigo)) return [];
+      const l = this.linha(f.linha.cl)!;
+      return [{ l, parada: l.paradas.find((p) => p.cp === codigo)! }];
     });
     const primeira = atendem[0]?.parada;
     if (!primeira) return { hr, p: null };
@@ -197,13 +210,17 @@ export class Simulador implements Transporte {
       minuto += Math.max(1.5, programado(hora, fimDeSemana) * (0.55 + aleatorio() * 0.9));
     }
     // Só os dias em uso ficam na memória.
-    if (this.viagens.size > this.linhas.size * 4) this.viagens.clear();
+    if (this.viagens.size > this.fixtures.size * 4) this.viagens.clear();
     this.viagens.set(chave, lista);
     return lista;
   }
 }
 
-const semDistancia = ({ distancia: _, ...p }: ParadaBruta & { distancia: number }): ParadaBruta => p;
+/** A busca da Olho Vivo: por número ou nome dos terminais, sem depender de acento. */
+export const filtrarLinhas = (linhas: LinhaBruta[], termo: string): LinhaBruta[] => {
+  const t = semAcento(termo);
+  return linhas.filter((l) => semAcento(`${l.lt}-${l.tl} ${l.tp} ${l.ts}`).includes(t));
+};
 
 const resumo = (l: LinhaBruta) => ({
   c: `${l.lt}-${l.tl}`,
@@ -213,29 +230,74 @@ const resumo = (l: LinhaBruta) => ({
   lt1: l.sl === 1 ? l.tp : l.ts,
 });
 
-function preparar(f: z.infer<typeof Fixture>): LinhaSimulada {
-  const trajeto = f.trajeto.map(([latitude, longitude]) => ({ latitude, longitude }));
+function medir(coordenadas: Fixture['trajeto']) {
+  const trajeto = coordenadas.map(([latitude, longitude]) => ({ latitude, longitude }));
   const acumulado = [0];
   for (let i = 1; i < trajeto.length; i++)
     acumulado.push(acumulado[i - 1]! + distanciaM(trajeto[i - 1]!, trajeto[i]!));
+  return { trajeto, acumulado };
+}
 
-  // Paradas em ordem: cada uma é procurada a partir da anterior, porque a linha pode passar
-  // duas vezes pela mesma rua.
-  let aPartirDe = 0;
-  const paradas = f.paradas.map((p) => {
+/** Distância até a rua a partir da qual a parada não pode ser daquele trecho. */
+const LONGE_M = 80;
+
+/**
+ * Onde cada parada fica no trajeto, em metros percorridos, ou `null` se ele não passa por ela.
+ *
+ * A linha pode passar mais de uma vez pela mesma rua, então cada parada tem várias posições
+ * possíveis. Escolhe a sequência inteira, sempre para a frente, que fica mais perto das ruas:
+ * decidir parada por parada erra nas voltas, e um erro empurra todas as seguintes.
+ */
+export function posicionarParadas(
+  paradas: Array<{ py: number; px: number }>,
+  coordenadas: Fixture['trajeto'],
+): Array<number | null> {
+  const { trajeto, acumulado } = medir(coordenadas);
+  interface Passagem {
+    distancia: number;
+    custo: number;
+    parada: number;
+    anterior: Passagem | null;
+  }
+  const inicio: Passagem = { distancia: 0, custo: 0, parada: -1, anterior: null };
+  /** Melhores sequências até aqui, da menor para a maior distância e com custo decrescente. */
+  let melhores = [inicio];
+  paradas.forEach((p, parada) => {
     const ponto = { latitude: p.py, longitude: p.px };
-    let melhor = { metros: Infinity, distancia: aPartirDe };
+    const novas: Passagem[] = [];
+    // De cada passagem perto da parada interessa só o ponto mais próximo.
+    let perto: { metros: number; distancia: number } | null = null;
+    const fechar = () => {
+      if (!perto) return;
+      const { distancia, metros } = perto;
+      const anterior = melhores.findLast((m) => m.distancia <= distancia);
+      if (anterior) novas.push({ distancia, custo: anterior.custo + metros, parada, anterior });
+      perto = null;
+    };
     for (let i = 1; i < trajeto.length; i++) {
-      if (acumulado[i]! < aPartirDe) continue;
-      const s = distanciaAoSegmento(ponto, trajeto[i - 1]!, trajeto[i]!);
-      const distancia = acumulado[i - 1]! + s.fracao * (acumulado[i]! - acumulado[i - 1]!);
-      if (distancia >= aPartirDe && s.metros < melhor.metros - 1) melhor = { metros: s.metros, distancia };
-      // Já achou uma passagem próxima e o trajeto se afastou: não pega a segunda passagem.
-      if (melhor.metros < 40 && distancia > melhor.distancia + 400) break;
+      const { metros, fracao } = distanciaAoSegmento(ponto, trajeto[i - 1]!, trajeto[i]!);
+      const distancia = acumulado[i - 1]! + fracao * (acumulado[i]! - acumulado[i - 1]!);
+      if (metros > LONGE_M) fechar();
+      else if (!perto || metros < perto.metros) perto = { metros, distancia };
     }
-    aPartirDe = melhor.distancia;
-    return { ...p, distancia: melhor.distancia };
+    fechar();
+    // Pular a parada custa mais que qualquer posição possível.
+    const puladas = melhores.map((m) => ({ ...m, custo: m.custo + 2 * LONGE_M }));
+    melhores = [];
+    for (const m of [...puladas, ...novas].sort((x, y) => x.distancia - y.distancia || x.custo - y.custo))
+      if (m.custo < (melhores.at(-1)?.custo ?? Infinity)) melhores.push(m);
   });
+  const posicoes = paradas.map((): number | null => null);
+  for (let m: Passagem | null = melhores.at(-1)!; m; m = m.anterior)
+    if (m.parada >= 0) posicoes[m.parada] = m.distancia;
+  return posicoes;
+}
+
+function preparar(f: Fixture): LinhaSimulada {
+  const { trajeto, acumulado } = medir(f.trajeto);
+  const posicoes = posicionarParadas(f.paradas, f.trajeto);
+  let ultima = 0;
+  const paradas = f.paradas.map((p, i) => ({ ...p, distancia: (ultima = posicoes[i] ?? ultima) }));
   return { linha: f.linha, paradas, trajeto, acumulado, comprimento: acumulado.at(-1)! };
 }
 
